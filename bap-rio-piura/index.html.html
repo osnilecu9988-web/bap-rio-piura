@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BAP Río Piura PM-206 - Sistema Integral</title>
+    <meta name="theme-color" content="#002855">
+    
+    <!-- FIREBASE COMPAT SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
+
+    <style>
+        /* --- ESTILOS OPTIMIZADOS PARA MÓVIL --- */
+        body { 
+            font-family: 'Century Gothic', CenturyGothic, Arial, sans-serif; 
+            background-color: #f4f6f9; margin: 0; padding: 0;
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; color: #333; -webkit-tap-highlight-color: transparent; 
+            overflow: hidden;
+        }
+        .app-container { 
+            background-color: white; width: 100%; max-width: 500px; 
+            height: 100vh; box-shadow: 0 0 25px rgba(0,0,0,0.1); 
+            display: flex; flex-direction: column; position: relative; 
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+        }
+        @media (min-width: 500px) { 
+            .app-container { height: 95vh; border-radius: 16px; margin: 20px; } 
+        }
+        
+        .header { padding: 20px; text-align: center; border-bottom: 4px solid #C9A227; background: white; position: sticky; top: 0; z-index: 10; }
+        .header-logos { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .logo-img { height: 60px; width: auto; }
+        .title-box h1 { color: #002855; font-size: 22px; margin: 0; text-transform: uppercase; letter-spacing: 1px; line-height: 1.1; }
+        .title-box h2 { color: #002855; font-size: 16px; margin: 2px 0 0; font-weight: bold; }
+        
+        .screen { display: none; padding: 25px; flex-grow: 1; flex-direction: column; width: 100%; box-sizing: border-box; }
+        
+        /* LOGIN BLINDADO PARA CELULARES */
+        #login-screen { 
+            display: flex; justify-content: flex-start; align-items: center; 
+            padding-top: 20px; overflow-y: auto; height: 100%; 
+        }
+        #login-form-wrapper { width: 100%; max-width: 400px; padding-bottom: 40px; }
+        
+        input, select, textarea { 
+            width: 100%; padding: 16px; margin-bottom: 20px; 
+            border: 2px solid #e0e0e0; border-radius: 10px; font-size: 18px; 
+            font-family: inherit; box-sizing: border-box; outline: none; 
+            transition: border-color 0.3s; background: white; 
+            -webkit-appearance: none; appearance: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: #002855; }
+        
+        .btn-primary { 
+            width: 100%; padding: 18px; background-color: #002855; color: white; 
+            border: none; border-radius: 10px; font-size: 20px; font-weight: bold; 
+            cursor: pointer; text-transform: uppercase; 
+            touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0,0,0.2);
+            position: relative; z-index: 20; margin-top: 10px;
+        }
+        .btn-primary:active { transform: scale(0.98); background-color: #001a38; }
+        
+        .user-info { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
+        .user-rank { color: #C9A227; font-size: 18px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; display: block; }
+        .user-name { color: #002855; font-size: 24px; font-weight: bold; text-transform: uppercase; margin: 0; line-height: 1.2; }
+        .date-display { font-size: 14px; color: #888; margin-top: 8px; font-style: italic; }
+
+        .patrol-image-container { width: 100%; max-width: 320px; height: 180px; margin: 0 auto 30px auto; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .patrol-image { width: 100%; height: 100%; object-fit: contain; }
+
+        .action-buttons { display: flex; flex-direction: column; gap: 15px; margin-bottom: 25px; }
+        .attendance-card { width: 100%; height: 90px; border-radius: 14px; display: flex; align-items: center; padding: 0 20px; cursor: pointer; transition: transform 0.1s; box-sizing: border-box; border: 2px solid transparent; touch-action: manipulation; }
+        .attendance-card:active { transform: scale(0.98); }
+        .card-presente { background: linear-gradient(135deg, #2ECC71, #27AE60); box-shadow: 0 6px 15px rgba(46, 204, 113, 0.3); }
+        .card-ausente { background: linear-gradient(135deg, #E74C3C, #C0392B); box-shadow: 0 6px 15px rgba(231, 76, 60, 0.3); }
+        .card-icon-circle { width: 50px; height: 50px; background: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 24px; flex-shrink: 0; }
+        .card-presente .card-icon-circle { color: #27AE60; }
+        .card-ausente .card-icon-circle { color: #C0392B; }
+        .card-divider { width: 2px; height: 35px; background: rgba(255,255,255,0.4); margin: 0 15px; }
+        .card-text-content { display: flex; flex-direction: column; align-items: flex-start; }
+        .card-title { color: white; font-size: 22px; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 1px; }
+        .card-subtitle { color: rgba(255,255,255,0.9); font-size: 11px; margin-top: 4px; }
+
+        .admin-nav { display: flex; gap: 10px; margin-bottom: 20px; }
+        .nav-btn { flex: 1; padding: 10px; border: 2px solid #002855; background: white; color: #002855; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 13px; touch-action: manipulation; }
+        .nav-btn.active { background: #002855; color: white; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,0.05); border: 1px solid #eee; }
+        .stat-number { font-size: 28px; font-weight: bold; margin: 4px 0; display: block; }
+        .stat-label { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-total { border-top: 4px solid #002855; } .stat-total .stat-number { color: #002855; }
+        .stat-presente { border-top: 4px solid #2ECC71; } .stat-presente .stat-number { color: #27AE60; }
+        .stat-ausente { border-top: 4px solid #E74C3C; } .stat-ausente .stat-number { color: #C0392B; }
+        .stat-pendiente { border-top: 4px solid #F1C40F; } .stat-pendiente .stat-number { color: #F39C12; }
+
+        .chart-container { display: flex; justify-content: center; margin: 20px 0; }
+        .donut-chart { width: 140px; height: 140px; border-radius: 50%; background: conic-gradient(#ecf0f1 0% 100%); display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .donut-inner { width: 95px; height: 95px; background: white; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2; }
+        .chart-percent { font-size: 24px; font-weight: bold; color: #002855; line-height: 1; }
+        .chart-label { font-size: 9px; color: #888; text-transform: uppercase; margin-top: 4px; }
+        .chart-legend { display: flex; justify-content: center; gap: 15px; margin-top: 10px; font-size: 11px; }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        .accordion-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 2px solid #eee; cursor: pointer; margin-top: 10px; user-select: none; touch-action: manipulation; }
+        .accordion-title { font-size: 16px; color: #002855; font-weight: bold; text-transform: uppercase; }
+        .accordion-arrow { font-size: 20px; color: #002855; transition: transform 0.3s ease; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+        .accordion-header.open .accordion-arrow { transform: rotate(180deg); }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; background: #fafafa; border-radius: 0 0 10px 10px; }
+        .accordion-content.open { max-height: 3000px; padding: 10px 0; }
+
+        .report-card { background: white; border: 1px solid #eee; border-left: 5px solid #ccc; padding: 12px 15px; margin-bottom: 8px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .report-card.ausente { border-left-color: #E74C3C; }
+        .report-card.presente { border-left-color: #2ECC71; }
+        .rep-info { flex-grow: 1; padding-right: 10px; min-width: 150px; }
+        .rep-name { font-weight: bold; color: #002855; font-size: 15px; margin-bottom: 2px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px;}
+        .rep-rank { font-size: 11px; color: #777; }
+        .rep-status-badge { padding: 5px 10px; border-radius: 15px; font-size: 10px; font-weight: bold; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+        .badge-ausente { background: #ffebee; color: #C62828; border: 1px solid #ffcdd2; }
+        .badge-presente { background: #e8f5e9; color: #2E7D32; border: 1px solid #c8e6c9; }
+        .badge-pendiente { background: #fffde7; color: #F57F17; border: 1px solid #fff9c4; }
+        .rep-reason-mini { font-size: 11px; color: #C62828; font-style: italic; margin-top: 4px; display: block; background: #fff5f5; padding: 3px 6px; border-radius: 4px; border-left: 2px solid #C62828; }
+        
+        .admin-status-tag { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: bold; display: inline-block; }
+        .status-destacado { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+        .status-traslado { background: #f3e5f5; color: #7b1fa2; border: 1px solid #e1bee7; }
+        .status-baja { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+        .btn-admin-status { background: #002855; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; margin-left: auto; white-space: nowrap; touch-action: manipulation; }
+
+        .notes-section { text-align: left; margin-top: 25px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 2px solid #C9A227; padding-bottom: 8px; }
+        .section-title { color: #002855; font-size: 16px; font-weight: bold; text-transform: uppercase; margin: 0; }
+        .btn-add-note { background: #002855; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; touch-action: manipulation; }
+        
+        .note-card.general { background: #fffbf0; border: 2px solid #C9A227; border-left: 8px solid #C9A227; }
+        .note-card.task { background: #ffebee; border: 2px solid #C62828; border-left: 8px solid #C62828; }
+        .note-card.completed { background: #e8f5e9; border: 2px solid #2E7D32; border-left: 8px solid #2E7D32; }
+        .note-card { padding: 15px; margin-bottom: 12px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: all 0.3s ease; position: relative; }
+        .note-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .note-author { font-size: 12px; color: #888; font-weight: bold; }
+        .note-date { font-size: 11px; color: #aaa; }
+        .note-card.general .note-content { font-size: 15px; color: #8B6914; line-height: 1.5; margin-bottom: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .note-content { font-size: 14px; color: #333; line-height: 1.5; margin-bottom: 8px; font-weight: 500; }
+        .note-assignees { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .assignee-tag { background: #ffcdd2; color: #C62828; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+        .note-card.general .assignee-tag { background: #fff8e1; color: #F57F17; }
+        .note-card.completed .assignee-tag { background: #c8e6c9; color: #2E7D32; }
+        .my-task-alert { background: #C62828; color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; margin-top: 8px; display: inline-block; }
+        .note-card.completed .my-task-alert { background: #2E7D32; }
+        .btn-complete-task { margin-top: 10px; width: 100%; padding: 12px; background: white; color: #C62828; border: 2px solid #C62828; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; text-transform: uppercase; transition: all 0.2s; touch-action: manipulation; }
+        .btn-complete-task:hover { background: #C62828; color: white; }
+        .note-card.completed .btn-complete-task { display: none; }
+        .note-admin-actions { display: flex; gap: 8px; margin-top: 10px; border-top: 1px dashed rgba(0,0,0,0.1); padding-top: 10px; }
+        .btn-note-edit { flex: 1; padding: 8px; background: #002855; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; touch-action: manipulation; }
+        .btn-note-delete { flex: 1; padding: 8px; background: #C62828; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; touch-action: manipulation; }
+        .evidence-container { margin-top: 12px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 10px; }
+        .evidence-label { font-size: 11px; color: #666; font-weight: bold; text-transform: uppercase; margin-bottom: 6px; display: block; }
+        .evidence-img { width: 100%; border-radius: 8px; border: 2px solid #2E7D32; max-height: 250px; object-fit: cover; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .no-evidence-msg { font-size: 12px; color: #888; font-style: italic; margin-top: 8px; display: block; }
+        .search-results { max-height: 150px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; margin-top: -10px; margin-bottom: 15px; background: white; display: none; position: relative; z-index: 5; }
+        .search-item { padding: 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; font-size: 14px; display: flex; justify-content: space-between; touch-action: manipulation; }
+        .search-item:hover { background: #f4f6f9; }
+        .selected-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
+        .selected-tag { background: #002855; color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+        .remove-tag { cursor: pointer; font-weight: bold; margin-left: 4px; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); padding: 20px; box-sizing: border-box; }
+        .modal-box { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 400px; text-align: left; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .modal-box h3 { margin-top: 0; color: #002855; font-size: 18px; text-transform: uppercase; margin-bottom: 20px; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-btns button { flex: 1; padding: 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px; touch-action: manipulation; }
+        .btn-cancel { background: #eee; color: #555; }
+        .btn-confirm { background: #002855; color: white; }
+        .btn-secondary-action { background: #fff; color: #002855; border: 2px solid #002855; }
+        .logout-btn { width: 100%; padding: 14px; background: transparent; color: #C62828; border: 2px solid #C62828; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; text-transform: uppercase; font-family: inherit; transition: all 0.3s; margin-top: 25px; touch-action: manipulation; }
+        .logout-btn:hover { background: #C62828; color: white; }
+
+        /* ALERTA INTERNA DE NUEVA NOTA (Fallback para móviles) */
+        .in-app-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #002855; color: white; padding: 12px 20px; border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 2000; font-weight: bold;
+            display: none; animation: slideDown 0.5s ease; text-align: center; max-width: 90%;
+        }
+        @keyframes slideDown { from { top: -50px; opacity: 0; } to { top: 20px; opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<!-- ALERTA INTERNA FALLBACK -->
+<div id="in-app-alert" class="in-app-alert"></div>
+
+<div class="app-container">
+    <div class="header">
+        <div class="header-logos">
+            <img src="mgp.png" alt="MGP" class="logo-img">
+            <div class="title-box"><h1>BAP RÍO PIURA</h1><h2>PM-206</h2></div>
+            <img src="dicapi.png" alt="DICAPI" class="logo-img">
+        </div>
+    </div>
+
+    <!-- LOGIN BLINDADO -->
+    <div id="login-screen" class="screen" style="display:flex;">
+        <div id="login-form-wrapper">
+            <div class="patrol-image-container">
+                <img src="patrullera.png" alt="Patrullera Guardacostas" class="patrol-image">
+            </div>
+            <form id="login-form" style="width: 100%;">
+                <input type="text" id="dni-user" placeholder="Usuario (CIP)" required autocomplete="off" inputmode="numeric">
+                <input type="password" id="dni-pass" placeholder="Contraseña (DNI)" required inputmode="numeric">
+                <button type="button" class="btn-primary" id="btn-login">INGRESAR AL SISTEMA</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard-screen" class="screen">
+        <div class="user-info">
+            <span class="user-rank" id="display-rank">GRADO NAVAL</span>
+            <h3 class="user-name" id="display-name">NOMBRE COMPLETO</h3>
+            <div class="date-display" id="current-date"></div>
+        </div>
+
+        <div class="action-buttons">
+            <div class="attendance-card card-presente" onclick="markAttendance('presente')">
+                <div class="card-icon-circle">✓</div>
+                <div class="card-divider"></div>
+                <div class="card-text-content"><h2 class="card-title">PRESENTE</h2><span class="card-subtitle">Registro de asistencia</span></div>
+            </div>
+            <!-- CORREGIDO: AHORA TIENE LA X ROJA -->
+            <div class="attendance-card card-ausente" onclick="openAbsentModal()">
+                <div class="card-icon-circle">✕</div>
+                <div class="card-divider"></div>
+                <div class="card-text-content"><h2 class="card-title">AUSENTE</h2><span class="card-subtitle">Registro de ausencia</span></div>
+            </div>
+        </div>
+
+        <div id="public-notes" style="text-align:left; margin-top:10px;">
+            <div class="section-header"><h4 class="section-title">Notas y Órdenes del Día</h4></div>
+            <div id="public-notes-list"></div>
+        </div>
+
+        <div id="admin-panel" style="display:none; margin-top: 30px; border-top: 2px dashed #eee; padding-top: 20px;">
+            <div class="admin-nav">
+                <button class="nav-btn active" id="btn-tab-today" onclick="switchTab('today')"> HOY</button>
+                <button class="nav-btn" id="btn-tab-history" onclick="switchTab('history')"> HISTORIAL</button>
+                <button class="nav-btn" id="btn-tab-notes" onclick="switchTab('notes')"> NOTAS</button>
+            </div>
+
+            <div id="view-today">
+                <div class="stats-grid">
+                    <div class="stat-card stat-total"><span class="stat-label">Total</span><span class="stat-number" id="stat-total">0</span></div>
+                    <div class="stat-card stat-presente"><span class="stat-label">Presentes</span><span class="stat-number" id="stat-presente">0</span></div>
+                    <div class="stat-card stat-ausente"><span class="stat-label">Ausentes</span><span class="stat-number" id="stat-ausente">0</span></div>
+                    <div class="stat-card stat-pendiente"><span class="stat-label">Sin Marcar</span><span class="stat-number" id="stat-pendiente">0</span></div>
+                </div>
+                <div class="chart-container">
+                    <div class="donut-chart" id="donut-chart"><div class="donut-inner"><span class="chart-percent" id="chart-percent">0%</span><span class="chart-label">Asistencia</span></div></div>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-dot" style="background:#2ECC71"></div> Presentes</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#E74C3C"></div> Ausentes</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#ecf0f1"></div> Pendientes</div>
+                </div>
+                
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span class="accordion-title">DETALLE DE PERSONAL (HOY)</span>
+                    <span class="accordion-arrow">▼</span>
+                </div>
+                <div class="accordion-content" id="reports-list-today"></div>
+            </div>
+
+            <div id="view-history" style="display:none;">
+                <select id="history-date-select" onchange="loadHistoryForDate(this.value)"></select>
+                <div class="stats-grid">
+                    <div class="stat-card stat-total"><span class="stat-label">Total</span><span class="stat-number" id="hist-stat-total">0</span></div>
+                    <div class="stat-card stat-presente"><span class="stat-label">Presentes</span><span class="stat-number" id="hist-stat-presente">0</span></div>
+                    <div class="stat-card stat-ausente"><span class="stat-label">Ausentes</span><span class="stat-number" id="hist-stat-ausente">0</span></div>
+                    <div class="stat-card stat-pendiente"><span class="stat-label">Sin Marcar</span><span class="stat-number" id="hist-stat-pendiente">0</span></div>
+                </div>
+                
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span class="accordion-title">DETALLE DEL DÍA SELECCIONADO</span>
+                    <span class="accordion-arrow">▼</span>
+                </div>
+                <div class="accordion-content" id="reports-list-history"></div>
+            </div>
+
+            <div id="view-notes" style="display:none;">
+                <div class="section-header">
+                    <h4 class="section-title">Historial de Notas y Tareas</h4>
+                    <button class="btn-add-note" onclick="openNoteModal()">+ Nueva Nota</button>
+                </div>
+                <div id="notes-list-admin"></div>
+            </div>
+        </div>
+
+        <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
+    </div>
+
+    <!-- MODALES -->
+    <div class="modal-overlay" id="absent-modal">
+        <div class="modal-box" style="text-align:center;">
+            <h3 style="color:#C62828;">JUSTIFICACIÓN DE AUSENCIA</h3>
+            <p style="font-size:14px; color:#666; margin-bottom:10px;">Indique el motivo:</p>
+            <textarea id="reason-text" placeholder="Ej: Licencia médica, Permiso..." style="height:80px;"></textarea>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeAbsentModal()">Cancelar</button>
+                <button class="btn-confirm" style="background:#C62828;" onclick="confirmAbsent()">ENVIAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="note-modal">
+        <div class="modal-box">
+            <h3 id="modal-title">NUEVA NOTA / TAREA</h3>
+            <label style="font-size:12px; color:#666; font-weight:bold; display:block; margin-bottom:5px;">TIPO:</label>
+            <select id="note-type" onchange="toggleAssigneeSection()">
+                <option value="nota">📢 Nota General / Aviso (Dorado)</option>
+                <option value="tarea"> Tarea Asignada (Rojo)</option>
+            </select>
+            <label style="font-size:12px; color:#666; font-weight:bold; display:block; margin-bottom:5px;">CONTENIDO:</label>
+            <textarea id="note-content" placeholder="Escriba la nota o descripción de la tarea..." style="height:80px;"></textarea>
+            <div id="assignee-section" style="display:none;">
+                <label style="font-size:12px; color:#666; font-weight:bold; display:block; margin-bottom:5px;">BUSCAR TRIPULANTE:</label>
+                <input type="text" id="crew-search" placeholder="Escribe nombre o CIP..." oninput="searchCrew(this.value)" autocomplete="off">
+                <div class="search-results" id="search-results"></div>
+                <label style="font-size:12px; color:#666; font-weight:bold; display:block; margin-bottom:5px;">ASIGNADO A:</label>
+                <div class="selected-list" id="selected-assignees"></div>
+            </div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeNoteModal()">Cancelar</button>
+                <button class="btn-confirm" id="btn-save-note" onclick="saveNote()">PUBLICAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="photo-modal">
+        <div class="modal-box" style="text-align:center;">
+            <h3 style="color:#002855;">📸 EVIDENCIA FOTOGRÁFICA</h3>
+            <p style="font-size:14px; color:#666; margin-bottom:15px;">Puede tomar una foto para validar la orden o confirmar sin evidencia.</p>
+            <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelect(this)">
+            <div id="photo-preview-container" style="margin-bottom:20px; display:none;">
+                <img id="photo-preview" style="width:100%; max-height:200px; object-fit:contain; border-radius:10px; border:2px solid #002855;">
+            </div>
+            <button class="btn-primary" onclick="document.getElementById('photo-input').click()" style="margin-bottom:10px;"> TOMAR / SELECCIONAR FOTO</button>
+            <div class="modal-btns" style="margin-top:15px; flex-direction: column; gap: 10px;">
+                <button class="btn-confirm" id="btn-upload-photo" onclick="uploadPhotoEvidence()" disabled>SUBIR CON FOTO</button>
+                <button class="btn-secondary-action" onclick="confirmWithoutPhoto()">CONFIRMAR SIN FOTO</button>
+                <button class="btn-cancel" onclick="closePhotoModal()" style="margin-top:5px;">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="status-modal">
+        <div class="modal-box" style="text-align:center;">
+            <h3 style="color:#002855;">CAMBIAR ESTADO ADMINISTRATIVO</h3>
+            <p id="status-modal-name" style="font-size:16px; font-weight:bold; color:#333; margin-bottom:15px;"></p>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="btn-primary" onclick="updateAdminStatus('PRESENTE')" style="background:#2E7D32;">✅ PRESENTE</button>
+                <button class="btn-primary" onclick="updateAdminStatus('DESTACADO')" style="background:#1565c0;">📍 DESTACADO</button>
+                <button class="btn-primary" onclick="updateAdminStatus('TRASLADADO')" style="background:#7b1fa2;">🔄 TRASLADADO</button>
+                <button class="btn-primary" onclick="updateAdminStatus('TRAMITE DE BAJA')" style="background:#c62828;">️ TRÁMITE DE BAJA</button>
+                <button class="btn-cancel" onclick="document.getElementById('status-modal').style.display='none'" style="margin-top:10px;">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LÓGICA JAVASCRIPT COMPATIBLE CON MÓVILES -->
+<script>
+    // Configuración de Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyBRwdpJ-B8k-uiCaEpmMBCQwbIQMceiAC8",
+        authDomain: "bap-rio-piura.firebaseapp.com",
+        databaseURL: "https://bap-rio-piura-default-rtdb.firebaseio.com",
+        projectId: "bap-rio-piura",
+        storageBucket: "bap-rio-piura.firebasestorage.app",
+        messagingSenderId: "831664079",
+        appId: "1:831664079:web:1371b399721afecf226cba",
+        measurementId: "G-H3ZDWMXCSK"
+    };
+
+    // Inicializar Firebase Compat
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    let messaging;
+    try {
+        messaging = firebase.messaging();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/firebase-messaging-sw.js')
+                .then((registration) => console.log('SW registrado'))
+                .catch((err) => console.log('Error SW:', err));
+        }
+    } catch(e) { console.log('Messaging no soportado'); }
+
+    // Base de datos personal
+    const personalDB = [
+        { cip: "00014540", dni: "43408793", nombre: "AYRES MEZA GUSTAVO CARLOS", grado: "C.DE.C.", esp: "CG", isAdmin: true, canChangeStatus: false },
+        { cip: "00123006", dni: "46544389", nombre: "AGUIRRE GONZALES PAUL HAIROL", grado: "TTE1°", esp: "CG", isAdmin: true, canChangeStatus: true },
+        { cip: "01175476", dni: "72455980", nombre: "AYBAR RIVAS DIEGO DAVID", grado: "TTE2°", esp: "CG", isAdmin: true, canChangeStatus: false },
+        { cip: "00137650", dni: "70333501", nombre: "LEON CUBA OSCAR NICOLÁS", grado: "TTE2°", esp: "CG", isAdmin: true, canChangeStatus: true },
+        { cip: "00137686", dni: "73391465", nombre: "GUERRERO PAREDES RUBEN FELIPE", grado: "TTE2°", esp: "CG", isAdmin: true, canChangeStatus: false },
+        { cip: "00131817", dni: "73249782", nombre: "MIJICHICH NAVARRETE DIEGO ALONSO", grado: "AFRA", esp: "CG", isAdmin: true, canChangeStatus: false },
+        { cip: "03966951", dni: "43285170", nombre: "YUCRA ZEA ELARD", grado: "T2", esp: "SEÑ", isAdmin: false, canChangeStatus: false },
+        { cip: "01088312", dni: "43965924", nombre: "PUZA TINCOPA MAGNUM YONATHAN", grado: "T3", esp: "CCG", isAdmin: false, canChangeStatus: false },
+        { cip: "01037985", dni: "46663739", nombre: "FIESTAS JACINTO RAUL JOAQUIN", grado: "T3", esp: "MOT", isAdmin: false, canChangeStatus: false },
+        { cip: "00053818", dni: "45488451", nombre: "FLORES MUÑOZ REMIO HEBER", grado: "OM1", esp: "MOT", isAdmin: false, canChangeStatus: false },
+        { cip: "00191085", dni: "73887627", nombre: "CASTILLA MATIAS JAMES ENRIQUE", grado: "OM1", esp: "MAQ", isAdmin: false, canChangeStatus: false },
+        { cip: "00147126", dni: "47262837", nombre: "MUÑICO MARQUIÑO JERSON ALEX", grado: "OM1", esp: "ADM", isAdmin: false, canChangeStatus: false },
+        { cip: "00158100", dni: "47444819", nombre: "SOLANO FABIAN JORGE YEFRI", grado: "OM1", esp: "ART", isAdmin: false, canChangeStatus: false },
+        { cip: "01140279", dni: "70451803", nombre: "SALAZAR ALLAIN LUIS", grado: "OM1", esp: "SVC", isAdmin: false, canChangeStatus: false },
+        { cip: "01116265", dni: "48440202", nombre: "GONZALES ACHAS CRISTHIAN", grado: "OM1", esp: "MAN", isAdmin: false, canChangeStatus: false },
+        { cip: "01111371", dni: "76019994", nombre: "CHOQUE ALFARO JHONATAN", grado: "OM1", esp: "SEN", isAdmin: false, canChangeStatus: false },
+        { cip: "01147456", dni: "71277742", nombre: "AGUILAR AMASIFUEN BRAYANS", grado: "OM1", esp: "TEL", isAdmin: false, canChangeStatus: false },
+        { cip: "01109455", dni: "47216356", nombre: "HERRERA GONZALES CRISTHIAN", grado: "OM2", esp: "MAN", isAdmin: false, canChangeStatus: false },
+        { cip: "01126490", dni: "70752187", nombre: "ASPAJO SAGAMA RONALD", grado: "OM2", esp: "CCG", isAdmin: false, canChangeStatus: false },
+        { cip: "00152390", dni: "48317844", nombre: "MONRROY MEDINA JESUS SALOMON", grado: "OM2", esp: "MAQ", isAdmin: false, canChangeStatus: false },
+        { cip: "00178317", dni: "71105781", nombre: "CARDAMA PINEDO LUIS ANTONIO", grado: "OM2", esp: "ELE", isAdmin: false, canChangeStatus: false },
+        { cip: "02141322", dni: "74655618", nombre: "LOBATO JIMÉNEZ ANDRES AARÓN", grado: "OM2", esp: "MAQ", isAdmin: false, canChangeStatus: false },
+        { cip: "00161597", dni: "70416670", nombre: "MARCAS MARCAS ROLANDO", grado: "OM2", esp: "ECO", isAdmin: false, canChangeStatus: false },
+        { cip: "00145543", dni: "76954456", nombre: "HUAMAN VARGAS ANDRES JULINHO", grado: "OM2", esp: "ART", isAdmin: false, canChangeStatus: false },
+        { cip: "01125667", dni: "71285242", nombre: "CHATE QUISPE MAX", grado: "OM2", esp: "ADM", isAdmin: false, canChangeStatus: false },
+        { cip: "02107697", dni: "76230695", nombre: "YARAME GONZALES MAYER", grado: "OM2", esp: "ELE", isAdmin: false, canChangeStatus: false },
+        { cip: "02104295", dni: "48080274", nombre: "LOPEZ SILVA FELIPE", grado: "OM3", esp: "COC", isAdmin: false, canChangeStatus: false },
+        { cip: "01115868", dni: "76376166", nombre: "CORREA MONDRAGON GONZALO", grado: "OM3", esp: "ECO", isAdmin: false, canChangeStatus: false },
+        { cip: "01179731", dni: "73144157", nombre: "FLORES RODRIGUEZ ALFREDO JOSE", grado: "OM3", esp: "ENF", isAdmin: false, canChangeStatus: false },
+        { cip: "00243279", dni: "74852932", nombre: "ROMERO CHOCCE LIZANDRO", grado: "OM3", esp: "TEL", isAdmin: false, canChangeStatus: false },
+        { cip: "01230335", dni: "72446292", nombre: "POMA CASTILLO LEONARDO DANIEL", grado: "OM3", esp: "CCG", isAdmin: false, canChangeStatus: false },
+        { cip: "00295541", dni: "61810433", nombre: "FLORES SANGAMA ROBERTH", grado: "MAR", esp: "CCG", isAdmin: false, canChangeStatus: false }
+    ];
+
+    let currentUser = null;
+    let allRecords = {};
+    let allNotes = [];
+    let selectedAssignees = [];
+    let currentViewDate = new Date().toLocaleDateString('es-PE');
+    let editingNoteId = null;
+    let currentPhotoBase64 = null;
+    let targetNoteIdForPhoto = null;
+    let targetPersonForStatus = null; 
+
+    // --- LOGIN BLINDADO ---
+    document.addEventListener('DOMContentLoaded', function() {
+        const loginBtn = document.getElementById('btn-login');
+        if(loginBtn) {
+            loginBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                handleLogin();
+            });
+        }
+    });
+
+    function handleLogin() {
+        try {
+            const userCip = document.getElementById('dni-user').value.trim();
+            const passDni = document.getElementById('dni-pass').value.trim();
+            
+            if(!userCip || !passDni) {
+                alert("Por favor ingrese CIP y DNI");
+                return;
+            }
+
+            const foundUser = personalDB.find(u => u.cip === userCip);
+            
+            if (foundUser && foundUser.dni === passDni) {
+                currentUser = foundUser;
+                requestNotificationPermission();
+                showDashboard();
+            } else { 
+                alert("⚠️ CIP o DNI incorrectos."); 
+            }
+        } catch(err) {
+            console.error("Error en login:", err);
+            alert("Error al iniciar sesión: " + err.message);
+        }
+    }
+
+    // FUNCIÓN DE NOTIFICACIONES PROTEGIDA
+    function requestNotificationPermission() {
+        if (typeof Notification !== 'undefined' && messaging) {
+            Notification.requestPermission().then((permission) => {
+                if (permission === 'granted') {
+                    messaging.getToken({ vapidKey: "YOUR_VAPID_KEY_HERE" }).catch((err) => console.log(err));
+                }
+            }).catch(err => console.log("Error permisos:", err));
+        }
+    }
+
+    function sendMassNotification(title, body) {
+        db.ref('system_notifications').push({
+            title: title, body: body, sender: currentUser.nombre, timestamp: Date.now()
+        });
+    }
+
+    // Listener global con FALLBACK VISUAL para móviles
+    db.ref('system_notifications').on('value', (snapshot) => {
+        const data = snapshot.val();
+        if(data && currentUser) {
+            const keys = Object.keys(data);
+            const lastKey = keys[keys.length - 1];
+            const lastNotif = data[lastKey];
+            
+            // Verificar si es reciente y no fui yo
+            if(Date.now() - lastNotif.timestamp < 10000 && lastNotif.sender !== currentUser.nombre) {
+                
+                // 1. Intentar notificación nativa del sistema
+                if(typeof Notification !== 'undefined' && Notification.permission === "granted") {
+                    new Notification(lastNotif.title, { body: lastNotif.body, icon: "/mgp.png", tag: "bap-notification" });
+                }
+                
+                // 2. FALLBACK: Mostrar alerta visual dentro de la app (funciona siempre en móvil)
+                showInAppAlert(lastNotif.title, lastNotif.body);
+            }
+        }
+    });
+
+    // Función para mostrar alerta interna animada
+    function showInAppAlert(title, body) {
+        const alertBox = document.getElementById('in-app-alert');
+        alertBox.innerHTML = `<strong>${title}</strong><br><small>${body}</small>`;
+        alertBox.style.display = 'block';
+        
+        // Ocultar después de 5 segundos
+        setTimeout(() => {
+            alertBox.style.display = 'none';
+        }, 5000);
+    }
+
+    if (messaging) {
+        messaging.onMessage((payload) => {
+            if(typeof Notification !== 'undefined') {
+                new Notification(payload.notification.title, { body: payload.notification.body, icon: '/mgp.png' });
+            }
+            showInAppAlert(payload.notification.title, payload.notification.body);
+        });
+    }
+
+    window.logout = function() {
+        if(confirm("¿Cerrar sesión?")) {
+            currentUser = null;
+            hideAllScreens();
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('dni-user').value = "";
+            document.getElementById('dni-pass').value = "";
+        }
+    };
+
+    window.showDashboard = function() {
+        hideAllScreens();
+        document.getElementById('dashboard-screen').style.display = 'block';
+        document.getElementById('display-rank').innerText = currentUser.grado + " " + currentUser.esp;
+        document.getElementById('display-name').innerText = currentUser.nombre;
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('es-PE', options);
+        
+        const isAdmin = currentUser.isAdmin;
+        document.getElementById('admin-panel').style.display = isAdmin ? 'block' : 'none';
+        
+        startNotesListener();
+        if (isAdmin) {
+            startRealtimeListener();
+            populateHistoryDropdown();
+            switchTab('today');
+        }
+    };
+
+    window.markAttendance = function(type) {
+        const now = new Date();
+        const record = { cip: currentUser.cip, dni: currentUser.dni, nombre: currentUser.nombre, grado: currentUser.grado, tipo: type, motivo: '', fecha: now.toLocaleDateString('es-PE'), hora: now.toLocaleTimeString('es-PE'), timestamp: now.getTime() };
+        db.ref('asistencia/' + currentUser.cip + "_" + record.fecha.replace(/\//g, "-")).set(record)
+            .then(() => alert(`✅ ${type.toUpperCase()} REGISTRADO`))
+            .catch(err => alert("Error: " + err.message));
+    };
+
+    window.openAbsentModal = function() { document.getElementById('absent-modal').style.display = 'flex'; document.getElementById('reason-text').value = ""; }
+    window.closeAbsentModal = function() { document.getElementById('absent-modal').style.display = 'none'; }
+    window.confirmAbsent = function() {
+        const reason = document.getElementById('reason-text').value.trim();
+        if (!reason) { alert("Escriba un motivo."); return; }
+        const now = new Date();
+        const record = { cip: currentUser.cip, dni: currentUser.dni, nombre: currentUser.nombre, grado: currentUser.grado, tipo: 'ausente', motivo: reason, fecha: now.toLocaleDateString('es-PE'), hora: now.toLocaleTimeString('es-PE'), timestamp: now.getTime() };
+        db.ref('asistencia/' + currentUser.cip + "_" + record.fecha.replace(/\//g, "-")).set(record)
+            .then(() => { alert(" AUSENCIA REGISTRADA"); closeAbsentModal(); });
+    };
+
+    window.switchTab = function(tab) {
+        ['today','history','notes'].forEach(t => {
+            document.getElementById(`btn-tab-${t}`).classList.toggle('active', t===tab);
+            document.getElementById(`view-${t}`).style.display = t===tab ? 'block' : 'none';
+        });
+        if(tab==='today') { currentViewDate = new Date().toLocaleDateString('es-PE'); renderStatsForDate(currentViewDate, 'today'); }
+        if(tab==='history') loadHistoryForDate(document.getElementById('history-date-select').value);
+        if(tab==='notes') renderNotesListAdmin();
+    };
+
+    window.loadHistoryForDate = function(d) { currentViewDate = d; renderStatsForDate(d, 'history'); }
+    window.toggleAssigneeSection = function() { document.getElementById('assignee-section').style.display = document.getElementById('note-type').value === 'tarea' ? 'block' : 'none'; }
+
+    window.openNoteModal = function(noteToEdit = null) { 
+        document.getElementById('note-modal').style.display = 'flex'; 
+        if (noteToEdit) {
+            editingNoteId = noteToEdit.id;
+            document.getElementById('modal-title').innerText = "EDITAR NOTA / TAREA";
+            document.getElementById('btn-save-note').innerText = "GUARDAR CAMBIOS";
+            document.getElementById('note-type').value = noteToEdit.type;
+            document.getElementById('note-content').value = noteToEdit.content;
+            selectedAssignees = noteToEdit.assignees || [];
+        } else {
+            editingNoteId = null;
+            document.getElementById('modal-title').innerText = "NUEVA NOTA / TAREA";
+            document.getElementById('btn-save-note').innerText = "PUBLICAR";
+            document.getElementById('note-content').value = '';
+            document.getElementById('crew-search').value = '';
+            selectedAssignees = [];
+        }
+        updateSelectedTags(); toggleAssigneeSection();
+    }
+    
+    window.closeNoteModal = function() { document.getElementById('note-modal').style.display = 'none'; }
+    window.searchCrew = function(query) {
+        const resultsDiv = document.getElementById('search-results');
+        if(!query) { resultsDiv.style.display='none'; return; }
+        const filtered = personalDB.filter(p => (p.nombre+p.cip).toLowerCase().includes(query.toLowerCase()) && !selectedAssignees.find(s=>s.cip===p.cip));
+        resultsDiv.innerHTML = filtered.map(p => `<div class="search-item" onclick="selectAssignee('${p.cip}','${p.nombre}')">${p.nombre} <small>(${p.grado})</small></div>`).join('');
+        resultsDiv.style.display = filtered.length ? 'block' : 'none';
+    }
+    window.selectAssignee = function(cip, nombre) {
+        if(!selectedAssignees.find(s=>s.cip===cip)) { selectedAssignees.push({cip, nombre}); updateSelectedTags(); document.getElementById('crew-search').value = ''; document.getElementById('search-results').style.display = 'none'; }
+    }
+    window.removeAssignee = function(cip) { selectedAssignees = selectedAssignees.filter(s=>s.cip!==cip); updateSelectedTags(); }
+    function updateSelectedTags() { document.getElementById('selected-assignees').innerHTML = selectedAssignees.map(a => `<span class="selected-tag">${a.nombre} <span class="remove-tag" onclick="removeAssignee('${a.cip}')">×</span></span>`).join(''); }
+
+    window.saveNote = function() {
+        const type = document.getElementById('note-type').value;
+        const content = document.getElementById('note-content').value.trim();
+        if(!content) { alert("Escriba el contenido."); return; }
+        if(type==='tarea' && selectedAssignees.length===0) { alert("Asigne al menos un tripulante."); return; }
+        
+        const noteData = { type, content, author: currentUser.nombre, authorRank: currentUser.grado, assignees: type==='tarea' ? selectedAssignees : [], date: new Date().toLocaleDateString('es-PE'), time: new Date().toLocaleTimeString('es-PE'), timestamp: Date.now() };
+
+        if (editingNoteId) {
+            db.ref('notas/' + editingNoteId).once('value').then((snapshot) => {
+                const existingData = snapshot.val();
+                if(existingData && existingData.type === 'tarea') { noteData.completedBy = existingData.completedBy || []; noteData.evidence = existingData.evidence || {}; }
+                return db.ref('notas/' + editingNoteId).update(noteData);
+            }).then(() => { closeNoteModal(); alert("✅ Nota actualizada correctamente"); }).catch(err => alert("Error: " + err.message));
+        } else {
+            noteData.completedBy = []; noteData.evidence = {};
+            db.ref('notas').push(noteData).then(() => { 
+                closeNoteModal(); alert("✅ Nota publicada correctamente");
+                const notifTitle = type === 'tarea' ? '📋 Nueva Tarea Asignada' : '📢 Nueva Nota Oficial';
+                sendMassNotification(notifTitle, content.substring(0, 50) + (content.length > 50 ? '...' : ''));
+            }).catch(err => alert("Error: " + err.message));
+        }
+    }
+
+    window.completeTask = function(noteId) {
+        if(!currentUser) return;
+        targetNoteIdForPhoto = noteId; currentPhotoBase64 = null;
+        document.getElementById('photo-preview-container').style.display = 'none';
+        document.getElementById('btn-upload-photo').disabled = true;
+        document.getElementById('photo-modal').style.display = 'flex';
+    }
+    window.closePhotoModal = function() { document.getElementById('photo-modal').style.display = 'none'; targetNoteIdForPhoto = null; currentPhotoBase64 = null; }
+    window.handlePhotoSelect = function(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) { currentPhotoBase64 = e.target.result; document.getElementById('photo-preview').src = currentPhotoBase64; document.getElementById('photo-preview-container').style.display = 'block'; document.getElementById('btn-upload-photo').disabled = false; }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    window.uploadPhotoEvidence = function() { if(!targetNoteIdForPhoto || !currentPhotoBase64) return; saveTaskCompletion(true); }
+    window.confirmWithoutPhoto = function() { if(!targetNoteIdForPhoto) return; saveTaskCompletion(false); }
+    function saveTaskCompletion(hasPhoto) {
+        db.ref('notas/' + targetNoteIdForPhoto).once('value').then((snapshot) => {
+            const data = snapshot.val();
+            if(data) {
+                const updatedCompleted = [...(data.completedBy || []), currentUser.cip];
+                let updatedEvidence = data.evidence || {};
+                if(hasPhoto && currentPhotoBase64) { updatedEvidence[currentUser.cip] = { photo: currentPhotoBase64, uploadedBy: currentUser.cip, uploaderName: currentUser.nombre, timestamp: Date.now() }; }
+                return db.ref('notas/' + targetNoteIdForPhoto).update({ completedBy: updatedCompleted, evidence: updatedEvidence });
+            }
+        }).then(() => { alert(hasPhoto ? "✅ Orden cumplida y evidencia subida" : "✅ Orden cumplida (Sin foto)"); closePhotoModal(); }).catch(err => alert("Error: " + err.message));
+    }
+
+    window.editNote = function(note) { openNoteModal(note); }
+    window.deleteNote = function(noteId) { if(confirm("¿Está seguro de eliminar esta nota permanentemente?")) { db.ref('notas/' + noteId).remove().then(() => alert("️ Nota eliminada")).catch(err => alert("Error: " + err.message)); } }
+    window.toggleAccordion = function(header) { header.classList.toggle('open'); const content = header.nextElementSibling; content.classList.toggle('open'); }
+    function hideAllScreens() { document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); }
+
+    function startRealtimeListener() {
+        db.ref('asistencia').on('value', (snap) => {
+            allRecords = snap.val() || {};
+            if(currentViewDate === new Date().toLocaleDateString('es-PE')) renderStatsForDate(currentViewDate, 'today');
+            else if(document.getElementById('view-history').style.display==='block') renderStatsForDate(currentViewDate, 'history');
+            populateHistoryDropdown();
+        });
+    }
+    function startNotesListener() {
+        db.ref('notas').on('value', (snap) => {
+            const rawData = snap.val() || {};
+            allNotes = Object.entries(rawData).map(([key, val]) => ({ ...val, id: key })).sort((a,b)=>b.timestamp-a.timestamp);
+            renderPublicNotes();
+            if(document.getElementById('view-notes').style.display==='block') renderNotesListAdmin();
+        });
+    }
+    function populateHistoryDropdown() {
+        const select = document.getElementById('history-date-select');
+        const dates = [...new Set(Object.values(allRecords).map(r=>r.fecha))].sort((a,b)=>{ const [d1,m1,y1]=a.split('/'); const [d2,m2,y2]=b.split('/'); return new Date(y2,m2-1,d2)-new Date(y1,m1-1,d1); });
+        const cur = select.value; select.innerHTML = dates.map(d=>`<option value="${d}">${d}</option>`).join('');
+        if(dates.includes(cur)) select.value=cur; else if(dates.length) select.value=dates[0];
+    }
+
+    function renderStatsForDate(targetDate, ctx) {
+        const total = personalDB.length; let p=0, a=0; const list=[];
+        Object.values(allRecords).forEach(r => { if(r.fecha===targetDate) { list.push(r); if(r.tipo==='presente') p++; if(r.tipo==='ausente') a++; } });
+        const pend = total-p-a; const pct = total?Math.round(p/total*100):0;
+        const ids = ctx==='today' ? ['stat-total','stat-presente','stat-ausente','stat-pendiente'] : ['hist-stat-total','stat-presente','stat-ausente','hist-stat-pendiente'];
+        document.getElementById(ids[0]).innerText=total; document.getElementById(ids[1]).innerText=p; document.getElementById(ids[2]).innerText=a; document.getElementById(ids[3]).innerText=pend;
+        if(ctx==='today') {
+            document.getElementById('chart-percent').innerText=pct+"%";
+            document.getElementById('donut-chart').style.background=`conic-gradient(#2ECC71 0deg ${(p/total)*360}deg, #E74C3C ${(p/total)*360}deg ${((p+a)/total)*360}deg, #ecf0f1 ${((p+a)/total)*360}deg 360deg)`;
+        }
+        let html = '';
+        list.filter(r=>r.tipo==='ausente').forEach(r=>html+=createCard(r,true));
+        list.filter(r=>r.tipo==='presente').forEach(r=>html+=createCard(r,false));
+        const cipsRegistrados = list.map(r=>r.cip);
+        personalDB.filter(x => !cipsRegistrados.includes(x.cip)).forEach(x => { html += createPendingCard(x); });
+        const containerId = ctx==='today' ? 'reports-list-today' : 'reports-list-history';
+        document.getElementById(containerId).innerHTML = html || '<p style="text-align:center;color:#999; padding:20px;">Sin registros este día.</p>';
+    }
+
+    function createCard(r, isA) {
+        const person = personalDB.find(p => p.cip === r.cip);
+        let adminStatusHtml = '';
+        if(person && person.adminStatus && person.adminStatus !== 'PRESENTE') {
+            let statusClass = '';
+            if(person.adminStatus === 'DESTACADO') statusClass = 'status-destacado';
+            else if(person.adminStatus === 'TRASLADADO') statusClass = 'status-traslado';
+            else if(person.adminStatus === 'TRAMITE DE BAJA') statusClass = 'status-baja';
+            adminStatusHtml = `<span class="admin-status-tag ${statusClass}">${person.adminStatus}</span>`;
+        }
+        let adminBtnHtml = '';
+        if(currentUser && currentUser.canChangeStatus) { adminBtnHtml = `<button class="btn-admin-status" onclick="openStatusModal('${r.cip}')">️ ESTADO</button>`; }
+        return `<div class="report-card ${isA?'ausente':'presente'}"><div class="rep-info"><div class="rep-name">${r.nombre} ${adminStatusHtml}</div><div class="rep-rank">${r.grado} ${r.esp || ''} • ${r.hora}</div>${isA?`<span class="rep-reason-mini"> ${r.motivo}</span>`:''}</div><span class="rep-status-badge ${isA?'badge-ausente':'badge-presente'}">${isA?'AUSENTE':'PRESENTE'}</span>${adminBtnHtml}</div>`;
+    }
+
+    function createPendingCard(person) {
+        let adminStatusHtml = '';
+        if(person.adminStatus && person.adminStatus !== 'PRESENTE') {
+            let statusClass = '';
+            if(person.adminStatus === 'DESTACADO') statusClass = 'status-destacado';
+            else if(person.adminStatus === 'TRASLADADO') statusClass = 'status-traslado';
+            else if(person.adminStatus === 'TRAMITE DE BAJA') statusClass = 'status-baja';
+            adminStatusHtml = `<span class="admin-status-tag ${statusClass}">${person.adminStatus}</span>`;
+        }
+        let adminBtnHtml = '';
+        if(currentUser && currentUser.canChangeStatus) { adminBtnHtml = `<button class="btn-admin-status" onclick="openStatusModal('${person.cip}')">️ ESTADO</button>`; }
+        return `<div class="report-card"><div class="rep-info"><div class="rep-name">${person.nombre} ${adminStatusHtml}</div><div class="rep-rank">${person.grado} ${person.esp || ''}</div></div><span class="rep-status-badge badge-pendiente">PENDIENTE</span>${adminBtnHtml}</div>`;
+    }
+
+    window.openStatusModal = function(cip) {
+        targetPersonForStatus = personalDB.find(p => p.cip === cip);
+        if(!targetPersonForStatus) return;
+        document.getElementById('status-modal-name').innerText = targetPersonForStatus.nombre + " (" + targetPersonForStatus.grado + ")";
+        document.getElementById('status-modal').style.display = 'flex';
+    }
+    window.updateAdminStatus = function(newStatus) {
+        if(!targetPersonForStatus) return;
+        db.ref('personal_status/' + targetPersonForStatus.cip).update({ status: newStatus }).then(() => { alert(`✅ Estado de ${targetPersonForStatus.nombre} actualizado a: ${newStatus}`); document.getElementById('status-modal').style.display = 'none'; renderStatsForDate(currentViewDate, 'today'); }).catch(err => alert("Error al actualizar estado: " + err.message));
+    }
+    db.ref('personal_status').on('value', (snap) => {
+        const statuses = snap.val() || {};
+        Object.keys(statuses).forEach(cip => { const person = personalDB.find(p => p.cip === cip); if(person) person.adminStatus = statuses[cip].status; });
+        if(currentUser && currentUser.isAdmin && document.getElementById('view-today').style.display === 'block') { renderStatsForDate(currentViewDate, 'today'); }
+    });
+
+    function renderNotesListAdmin() { const container = document.getElementById('notes-list-admin'); container.innerHTML = allNotes.map(n => createNoteHTML(n, true, true)).join('') || '<p style="text-align:center;color:#999;">No hay notas aún.</p>'; }
+    function renderPublicNotes() {
+        const container = document.getElementById('public-notes-list');
+        const sortedNotes = [...allNotes].sort((a, b) => { if (a.type === 'nota' && b.type !== 'nota') return -1; if (a.type !== 'nota' && b.type === 'nota') return 1; return b.timestamp - a.timestamp; });
+        const isAdmin = currentUser?.isAdmin;
+        container.innerHTML = sortedNotes.map(n => createNoteHTML(n, true, isAdmin)).join('') || '<p style="text-align:center;color:#999;">Sin notas publicadas.</p>';
+    }
+    function createNoteHTML(n, isPublic, showAdminActions) {
+        const isMyTask = n.assignees?.some(a => a.cip === currentUser?.cip);
+        const isCompletedByMe = n.completedBy?.includes(currentUser?.cip);
+        const isFullyCompleted = n.type === 'tarea' && n.assignees?.length > 0 && n.assignees.every(a => n.completedBy?.includes(a.cip));
+        let statusClass = '';
+        if (n.type === 'nota') statusClass = 'general';
+        else if (isFullyCompleted) statusClass = 'completed';
+        else statusClass = 'task';
+        const completeBtn = (isPublic && isMyTask && !isCompletedByMe && n.type === 'tarea') ? `<button class="btn-complete-task" onclick="completeTask('${n.id}')">✅ ORDEN CUMPLIDA</button>` : '';
+        const myAlert = (isPublic && isMyTask && !isCompletedByMe) ? `<div class="my-task-alert"> ASIGNADO A USTED</div>` : '';
+        const completedLabel = isFullyCompleted ? `<div class="my-task-alert" style="background:#2E7D32; margin-top:8px;">✔️ ORDEN CUMPLIDA POR TODOS</div>` : '';
+        let evidenceHTML = '';
+        if (n.evidence && Object.keys(n.evidence).length > 0) {
+            evidenceHTML = '<div class="evidence-container"><span class="evidence-label"> Evidencia Fotográfica:</span>';
+            Object.values(n.evidence).forEach(ev => { evidenceHTML += `<div style="margin-bottom:10px;"><img src="${ev.photo}" class="evidence-img" onclick="window.open(this.src)"><div style="font-size:10px; color:#666; margin-top:4px;">Subido por: ${ev.uploaderName}</div></div>`; });
+            evidenceHTML += '</div>';
+        } else if (isFullyCompleted && n.type === 'tarea') { evidenceHTML = '<span class="no-evidence-msg">✔️ Orden cumplida (Sin evidencia fotográfica)</span>'; }
+        const adminActions = showAdminActions ? `<div class="note-admin-actions"><button class="btn-note-edit" onclick="editNote(${JSON.stringify(n).replace(/"/g, '&quot;')})">️ EDITAR</button><button class="btn-note-delete" onclick="deleteNote('${n.id}')">️ ELIMINAR</button></div>` : '';
+        return `<div class="note-card ${statusClass}"><div class="note-header"><span class="note-author">${n.author} (${n.authorRank})</span><span class="note-date">${n.date} ${n.time}</span></div><div class="note-content">${n.content}</div>${n.assignees?.length ? `<div class="note-assignees">${n.assignees.map(a=>`<span class="assignee-tag"> ${a.nombre}</span>`).join('')}</div>` : ''}${myAlert}${completeBtn}${completedLabel}${evidenceHTML}${adminActions}</div>`;
+    }
+</script>
+</body>
+</html>
